@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     # Physical system spec — used to compute the Performance Ratio (kWh / (kWp x POA)).
     system_kwp: float = 3.6
 
+    # AI assistant: host-side chat runner (wraps the Claude Code CLI) + abuse limits.
+    chat_runner_url: str = "http://127.0.0.1:8002"
+    chat_max_messages: int = 20
+    chat_window_minutes: int = 60
+
 
 def get_settings() -> Settings:
     return Settings()

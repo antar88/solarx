@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, UnauthenticatedError } from "./api";
 import { Layout, type ViewId } from "./components/Layout";
 import { Spinner } from "./components/ui";
+import { Chat } from "./views/Chat";
 import { Day } from "./views/Day";
 import { Energy } from "./views/Energy";
 import { Health } from "./views/Health";
@@ -47,6 +48,10 @@ export default function App() {
       {view === "health" && <Health />}
       {view === "energy" && <Energy />}
       {view === "day" && <Day />}
+      {/* Chat stays mounted so the conversation survives tab switches */}
+      <div className={view === "chat" ? "" : "hidden"}>
+        <Chat />
+      </div>
     </Layout>
   );
 }

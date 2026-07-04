@@ -100,6 +100,11 @@ export interface DayCurve {
   peak_ac_w: number | null;
 }
 
+export interface ChatReply {
+  reply: string;
+  chat_session_id: string | null;
+}
+
 // ---------------------------------------------------------------------------
 // Calls
 // ---------------------------------------------------------------------------
@@ -119,6 +124,12 @@ export const api = {
   performance: () => request<Performance>("/api/performance"),
   energyFlow: () => request<EnergyFlow>("/api/energy-flow"),
   day: (date: string) => request<DayCurve>(`/api/day?date=${date}`),
+  chat: (message: string, chatSessionId: string | null) =>
+    request<ChatReply>("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, chat_session_id: chatSessionId }),
+    }),
 };
 
 // ---------------------------------------------------------------------------

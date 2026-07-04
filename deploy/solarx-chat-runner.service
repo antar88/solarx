@@ -1,0 +1,23 @@
+# User-level systemd unit for the AI-chat bridge (wraps the Claude Code CLI).
+# Runs on the HOST (not Docker) because the claude CLI + subscription credentials
+# live in the user's home. Install:
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/solarx-chat-runner.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now solarx-chat-runner
+#   loginctl enable-linger $USER   # keep it running when logged out
+[Unit]
+Description=SolaX AI chat runner (Claude Code CLI bridge)
+After=network.target
+
+[Service]
+WorkingDirectory=%h/Projects/solarx
+Environment=CHAT_MODEL=sonnet
+# Binds to the docker bridge gateway: reachable from the host and from containers on
+# the home_server network (the dashboard API), but not from the LAN.
+ExecStart=%h/.local/bin/uv run uvicorn chat_runner.main:app --host 172.18.0.1 --port 8002
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

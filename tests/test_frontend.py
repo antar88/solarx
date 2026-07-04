@@ -26,13 +26,14 @@ def test_api_client_calls_every_backend_endpoint():
         "/api/performance",
         "/api/energy-flow",
         "/api/day",
+        "/api/chat",
     ):
         assert endpoint in client, f"api client never calls {endpoint}"
 
 
 def test_all_views_exist_and_are_routed():
     app = (SRC / "App.tsx").read_text()
-    for view in ("Overview", "Health", "Energy", "Day", "Login"):
+    for view in ("Overview", "Health", "Energy", "Day", "Chat", "Login"):
         assert (SRC / "views" / f"{view}.tsx").is_file(), f"missing view {view}"
         assert f"<{view}" in app, f"App never renders {view}"
 

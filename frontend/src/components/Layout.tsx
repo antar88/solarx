@@ -5,19 +5,21 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  Sparkles,
   Sun,
   SunMedium,
   Zap,
 } from "lucide-react";
 import { IconButton } from "./ui";
 
-export type ViewId = "overview" | "health" | "energy" | "day";
+export type ViewId = "overview" | "health" | "energy" | "day" | "chat";
 
 const VIEWS: { id: ViewId; label: string; sub: string; icon: typeof Activity }[] = [
   { id: "overview", label: "Overview", sub: "Live snapshot of your system", icon: LayoutDashboard },
   { id: "health", label: "Health", sub: "Performance, degradation & inverter health", icon: Activity },
   { id: "energy", label: "Energy", sub: "Self-consumption & grid exchange", icon: Zap },
   { id: "day", label: "Day", sub: "Intraday power curve", icon: SunMedium },
+  { id: "chat", label: "Assistant", sub: "Ask about your installation", icon: Sparkles },
 ];
 
 function useTheme() {

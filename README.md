@@ -8,14 +8,18 @@ dark/light single-page app with four views:
   **degradation rate** (separates dirt/ageing from weather), inverter efficiency, peak DC.
 - **Energy** — self-consumption and self-sufficiency (autarky), grid import/export.
 - **Day** — the day's 5-minute power curve (AC, DC, instantaneous efficiency).
+- **Assistant** — AI chat grounded in the installation's real data (production, PR,
+  degradation, self-consumption). Answers via the owner's Claude subscription through
+  the Claude Code CLI — no API key.
 
 See [`DESIGN.md`](DESIGN.md) for architecture and [`IMPLEMENTATION.md`](IMPLEMENTATION.md)
 for the build plan.
 
 ## Layout
 ```
-api/         FastAPI backend (auth + read endpoints + analytics)
+api/         FastAPI backend (auth + read endpoints + analytics + AI chat)
 jobs/        rollup_daily.py (daily_yield rollup) + fetch_weather.py (Open-Meteo)
+chat_runner/ host-side bridge: wraps the Claude Code CLI for the AI assistant
 frontend/    React + Vite + TypeScript + Tailwind + Recharts SPA
 sql/         schema for daily_yield/daily_weather + read-only DB user
 deploy/      systemd units, nginx site, setup.sh
@@ -96,3 +100,13 @@ issues the TLS certificate. Idempotent.
 | GET  | `/api/performance` | cookie | monthly PR/efficiency/peak series + clear-day degradation rate |
 | GET  | `/api/energy-flow` | cookie | self-consumption & autarky (last 30d, last 365d, monthly) |
 | GET  | `/api/day?date=YYYY-MM-DD` | cookie | the day's 5-minute power curve (AC, DC, efficiency) |
+| POST | `/api/chat` | cookie | AI assistant turn: `{message, chat_session_id?}` → `{reply, chat_session_id}` |
+
+## AI assistant
+`POST /api/chat` builds a digest of the installation's real data (first turn only) and
+forwards the conversation to `chat_runner/`, a small host-side service that wraps the
+**Claude Code CLI** in print mode (`claude -p --tools ""`) — so it authenticates with
+the owner's Claude subscription, no API key. Follow-up turns resume the CLI session by
+id. The runner binds to the docker bridge gateway (containers + host only) and runs as
+a systemd *user* unit; install steps are in `deploy/solarx-chat-runner.service`.
+Rate-limited (default 20 messages/hour) since it consumes the owner's Claude plan.
