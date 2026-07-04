@@ -9,15 +9,18 @@ from datetime import date
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
-from api import auth, insights, queries
+from api import auth, chat, insights, queries
 from api.config import Settings, get_settings
 from api.db import get_connection
 
 app = FastAPI(title="SolaX Dashboard API", docs_url=None, redoc_url=None)
 
-# Module-level singletons (the rate-limiter must persist across requests).
+# Module-level singletons (the rate-limiters must persist across requests).
 _settings = get_settings()
 _rate_limiter = auth.LoginRateLimiter(_settings.login_max_attempts, _settings.login_window_minutes)
+# Reused as a generic sliding-window counter: every chat message "records a failure",
+# so the window caps assistant usage (it consumes the owner's Claude subscription).
+_chat_limiter = auth.LoginRateLimiter(_settings.chat_max_messages, _settings.chat_window_minutes)
 
 
 def settings_dep() -> Settings:
@@ -27,6 +30,11 @@ def settings_dep() -> Settings:
 class LoginBody(BaseModel):
     username: str
     password: str
+
+
+class ChatBody(BaseModel):
+    message: str
+    chat_session_id: str | None = None
 
 
 def require_user(
@@ -150,6 +158,36 @@ def energy_flow(
 ) -> dict:
     with get_connection(settings) as conn:
         return insights.get_energy_flow(conn, date.today(), settings.system_kwp)
+
+
+@app.post("/api/chat")
+def chat_endpoint(
+    body: ChatBody,
+    request: Request,
+    user: str = Depends(require_user),
+    settings: Settings = Depends(settings_dep),
+) -> dict:
+    message = body.message.strip()
+    if not message:
+        raise HTTPException(status_code=422, detail="empty message")
+    if len(message) > 4000:
+        raise HTTPException(status_code=422, detail="message too long")
+
+    client = request.client.host if request.client else "unknown"
+    if _chat_limiter.is_blocked(client):
+        raise HTTPException(status_code=429, detail="Too many messages, try again later")
+    _chat_limiter.record_failure(client)  # counts usage within the sliding window
+
+    with get_connection(settings) as conn:
+        result = chat.chat_turn(
+            conn,
+            settings.chat_runner_url,
+            settings.system_kwp,
+            message,
+            body.chat_session_id,
+            date.today(),
+        )
+    return {"reply": result["reply"], "chat_session_id": result["session_id"]}
 
 
 @app.get("/api/day")
