@@ -25,7 +25,8 @@ assumptions explicitly (electricity prices, battery round-trip efficiency, usabl
 depth of discharge...) and show the arithmetic briefly. If a question needs data you
 don't have (tariffs, hourly consumption profile), say what's missing and ask for it,
 offering a reasonable typical-value estimate meanwhile. Be concise and concrete;
-prefer numbers over prose.
+prefer numbers over prose. Keep answers under ~250 words unless the user explicitly
+asks for a detailed analysis — short, direct answers are strongly preferred.
 
 SYSTEM DATA
 {digest}"""
@@ -105,7 +106,7 @@ def ask_runner(
         f"{runner_url}/chat", data=payload, headers={"Content-Type": "application/json"}
     )
     try:
-        with urllib.request.urlopen(req, timeout=190) as resp:  # noqa: S310 (localhost)
+        with urllib.request.urlopen(req, timeout=310) as resp:  # noqa: S310 (localhost)
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode()[:300]

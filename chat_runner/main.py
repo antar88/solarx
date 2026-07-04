@@ -26,7 +26,7 @@ app = FastAPI(title="SolaX chat runner", docs_url=None, redoc_url=None)
 
 CLAUDE_BIN = os.getenv("CLAUDE_BIN", os.path.expanduser("~/.local/bin/claude"))
 CHAT_MODEL = os.getenv("CHAT_MODEL", "sonnet")
-TIMEOUT_SECONDS = int(os.getenv("CHAT_TIMEOUT_SECONDS", "180"))
+TIMEOUT_SECONDS = int(os.getenv("CHAT_TIMEOUT_SECONDS", "300"))
 
 
 class ChatBody(BaseModel):

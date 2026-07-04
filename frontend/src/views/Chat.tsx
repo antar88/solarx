@@ -39,11 +39,16 @@ export function Chat() {
       setMessages((m) => [...m, { role: "assistant", text: res.reply }]);
     } catch (e) {
       const status = e instanceof Error ? e.message : "";
-      setError(
-        status.includes("429")
-          ? "Has arribat al límit de missatges; prova-ho més tard."
-          : "L'assistent no ha pogut respondre. Torna-ho a provar.",
-      );
+      if (status.includes("429")) {
+        setError("Has arribat al límit de missatges; prova-ho més tard.");
+      } else if (status.includes("502") || status.includes("504")) {
+        setError(
+          "L'assistent ha trigat massa a respondre. Prova-ho de nou amb una pregunta més concreta o demana una resposta breu.",
+        );
+      } else {
+        setError("L'assistent no ha pogut respondre. Torna-ho a provar.");
+      }
+      setInput(message); // keep the question so retrying is one click
     } finally {
       setBusy(false);
     }
@@ -90,7 +95,7 @@ export function Chat() {
             </div>
           ))}
           {busy && (
-            <div className="self-start rounded-2xl px-4 py-3 bg-card border border-border">
+            <div className="self-start rounded-2xl px-4 py-3 bg-card border border-border flex items-center gap-3">
               <span className="inline-flex gap-1.5">
                 {[0, 1, 2].map((i) => (
                   <span
@@ -99,6 +104,9 @@ export function Chat() {
                     style={{ animationDelay: `${i * 150}ms` }}
                   />
                 ))}
+              </span>
+              <span className="text-xs text-muted">
+                Analitzant les teves dades… les anàlisis llargues poden trigar un parell de minuts
               </span>
             </div>
           )}
