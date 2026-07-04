@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Send, Sparkles } from "lucide-react";
 import { api } from "../api";
 
@@ -82,18 +84,23 @@ export function Chat() {
         )}
 
         <div className="flex flex-col gap-3 max-w-3xl">
-          {messages.map((m, i) => (
-            <div
-              key={i}
-              className={`rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
-                m.role === "user"
-                  ? "self-end max-w-[85%] bg-primary/15 border border-primary/20"
-                  : "self-start max-w-[95%] bg-card border border-border"
-              }`}
-            >
-              {m.text}
-            </div>
-          ))}
+          {messages.map((m, i) =>
+            m.role === "user" ? (
+              <div
+                key={i}
+                className="self-end max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap bg-primary/15 border border-primary/20"
+              >
+                {m.text}
+              </div>
+            ) : (
+              <div
+                key={i}
+                className="chat-md self-start max-w-[95%] rounded-2xl px-4 py-3 text-sm leading-relaxed bg-card border border-border"
+              >
+                <Markdown remarkPlugins={[remarkGfm]}>{m.text}</Markdown>
+              </div>
+            ),
+          )}
           {busy && (
             <div className="self-start rounded-2xl px-4 py-3 bg-card border border-border flex items-center gap-3">
               <span className="inline-flex gap-1.5">
