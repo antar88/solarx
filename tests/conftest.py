@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 TEST_PASSWORD = "test-password-123"
 
-# inverter_data DDL matching the production columns the code reads (a subset).
+# inverter_data DDL matching the production columns (all the ingestor/backfill write).
 _INVERTER_DDL = """
 CREATE TABLE inverter_data (
   inverterSN     varchar(255) NOT NULL,
@@ -29,6 +29,18 @@ CREATE TABLE inverter_data (
   inverterStatus int           DEFAULT NULL,
   uploadTime     timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   utcDateTime    datetime DEFAULT NULL,
+  feedinpower    decimal(10,2) DEFAULT NULL,
+  feedinpowerM2  decimal(10,2) DEFAULT NULL,
+  soc            decimal(5,2)  DEFAULT NULL,
+  peps1          decimal(10,2) DEFAULT NULL,
+  peps2          decimal(10,2) DEFAULT NULL,
+  peps3          decimal(10,2) DEFAULT NULL,
+  inverterType   int           DEFAULT NULL,
+  batPower       decimal(10,2) DEFAULT NULL,
+  powerdc2       decimal(10,2) DEFAULT NULL,
+  powerdc3       decimal(10,2) DEFAULT NULL,
+  powerdc4       decimal(10,2) DEFAULT NULL,
+  batStatus      varchar(10)   DEFAULT NULL,
   PRIMARY KEY (inverterSN, sn, uploadTime)
 ) ENGINE=InnoDB
 """

@@ -9,11 +9,13 @@ Usage:
     python -m jobs.rollup_daily            # recompute the last 35 days (default)
     python -m jobs.rollup_daily --full     # rebuild the entire history
     python -m jobs.rollup_daily --days 90  # recompute the last 90 days
+    python -m jobs.rollup_daily --start 2026-07-10 --end 2026-11-19  # explicit day range
 """
 
 import argparse
 import os
 import sys
+from datetime import date
 
 import pymysql
 
@@ -96,6 +98,27 @@ def run_rollup(conn, days: int | None = 35) -> int:
     return affected
 
 
+def run_rollup_range(conn, start: date, end: date) -> int:
+    """Recompute daily_yield for the local days in [start, end] inclusive.
+
+    Like the incremental run, one extra leading day of raw data is read so ``start``
+    has a previous-day anchor for the grid deltas, but only days inside the range are
+    written — rows outside it are never touched. Returns rows touched.
+    """
+    if end < start:
+        raise ValueError(f"end {end} is before start {start}")
+    sql = _UPSERT.format(
+        raw_where=(
+            "WHERE uploadTime >= (%s - INTERVAL 1 DAY) AND uploadTime < (%s + INTERVAL 1 DAY)"
+        ),
+        day_where="WHERE s.day BETWEEN %s AND %s",
+    )
+    with conn.cursor() as cur:
+        affected = cur.execute(sql, (start, end, start, end))
+    conn.commit()
+    return affected
+
+
 def _connect():
     return pymysql.connect(
         host=os.getenv("SOLARX_DB_HOST", "localhost"),
@@ -111,15 +134,24 @@ def main(argv: list[str] | None = None) -> int:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--full", action="store_true", help="rebuild the entire history")
     group.add_argument("--days", type=int, default=35, help="recompute the last N days")
+    group.add_argument("--start", type=date.fromisoformat, help="first day (YYYY-MM-DD)")
+    parser.add_argument("--end", type=date.fromisoformat, help="last day, with --start")
     args = parser.parse_args(argv)
+    if args.end and not args.start:
+        parser.error("--end requires --start")
 
-    days = None if args.full else args.days
     conn = _connect()
     try:
-        affected = run_rollup(conn, days=days)
+        if args.start:
+            end = args.end or date.today()
+            affected = run_rollup_range(conn, args.start, end)
+            scope = f"{args.start}..{end}"
+        else:
+            days = None if args.full else args.days
+            affected = run_rollup(conn, days=days)
+            scope = "full history" if days is None else f"last {days} days"
     finally:
         conn.close()
-    scope = "full history" if days is None else f"last {days} days"
     print(f"daily_yield rollup complete ({scope}): {affected} rows touched")
     return 0
 
