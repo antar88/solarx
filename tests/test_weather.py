@@ -42,3 +42,38 @@ def test_upsert_weather_is_idempotent(db_conn):
         cur.execute("SELECT day, poa_kwh_m2 FROM daily_weather ORDER BY day")
         result = {str(r["day"]): float(r["poa_kwh_m2"]) for r in cur.fetchall()}
     assert result == {"2025-06-01": 5.5, "2025-06-02": 6.0}
+
+
+def _hourly(day: date, value):
+    return {
+        "hourly": {
+            "time": [f"{day.isoformat()}T12:00"],
+            "global_tilted_irradiance": [value],
+            "shortwave_radiation": [value],
+            "temperature_2m": [value],
+        }
+    }
+
+
+def test_fetch_range_keeps_archive_over_null_forecast(monkeypatch):
+    from datetime import timedelta
+
+    from jobs import fetch_weather
+
+    today = date.today()
+    old_day = today - timedelta(days=60)  # inside archive window and forecast past_days
+    recent_day = today - timedelta(days=1)  # past the archive cutoff
+
+    def fake_fetch(base_url, extra):
+        if base_url == fetch_weather.ARCHIVE_URL:
+            return _hourly(old_day, 1000)
+        payload = _hourly(old_day, None)  # forecast: oldest days come back null
+        recent = _hourly(recent_day, 500)["hourly"]
+        for k, v in recent.items():
+            payload["hourly"][k] += v
+        return payload
+
+    monkeypatch.setattr(fetch_weather, "_fetch", fake_fetch)
+    out = fetch_weather.fetch_range(old_day, recent_day)
+    assert out[old_day] == (1.0, 1.0, 1000.0)  # archive value survives
+    assert out[recent_day] == (0.5, 0.5, 500.0)  # forecast fills the recent window

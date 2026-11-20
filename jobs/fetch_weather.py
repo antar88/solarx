@@ -135,8 +135,15 @@ def fetch_range(start: date, end: date) -> dict[date, tuple]:
         )
         recent = daily_from_hourly(payload)
         for day, vals in recent.items():
-            if start <= day <= end:
-                result[day] = vals
+            if not start <= day <= end:
+                continue
+            # past_days reaches back up to 92 days, overlapping the archive window, and
+            # its oldest days can come back all-null. Archive (ERA5) wins where it has
+            # data; the forecast only fills days past the cutoff or missing from it.
+            archived = result.get(day)
+            if day > cutoff or archived is None or all(v is None for v in archived):
+                if day > cutoff or any(v is not None for v in vals):
+                    result[day] = vals
     return result
 
 
