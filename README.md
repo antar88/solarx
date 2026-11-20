@@ -79,6 +79,21 @@ defaults to the install in `jobs/fetch_weather.py` and is overridable via `SOLAR
 `SOLARX_LON`, `SOLARX_TILT`, `SOLARX_AZIMUTH`. The API's `system_kwp` (default 3.6) feeds
 the Performance Ratio.
 
+## Backfilling an ingestor outage
+SolaX Cloud keeps the 5-minute samples, and the same tokenId serves an undocumented
+`dataAccess/historyInfo/get` endpoint (`{"wifiSn", "date": "YYYY-MM-DD"}` → every sample of
+that local day, identical to what `realtimeInfo` returned live). To fill a hole, run inside
+the ingestor container (it has the API + DB env), then recompute the affected days:
+```bash
+python -m jobs.backfill_history --start 2026-07-10 --end 2026-11-20   # INSERT IGNORE, ~8 s/day
+python -m jobs.rollup_daily --start 2026-07-10 --end 2026-11-19      # only days in range
+python -m jobs.fetch_weather --start 2026-07-11 --end 2026-11-19
+```
+Existing rows are never modified. Zero lifetime counters in the history payload (first
+sample of each day) are stored as NULL; `utcDateTime` is derived from local `uploadTime`.
+Used once to fill the 2026-07-10 21:25 → 2026-11-20 11:56 outage: 20,112 samples recovered,
+no day missing.
+
 ## Deployment
 ```bash
 sudo DASH_PASSWORD='your-login-password' deploy/setup.sh
